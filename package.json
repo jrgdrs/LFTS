@@ -1,0 +1,27 @@
+{
+  "name": "lfts",
+  "version": "1.0.0",
+  "description": "Libre Fonts Type Specimen 2026 — the builder of the two specimen volumes: catalogue replication, sheets, the 600 dpi picture rule, printing, binding, covers and the audit of the print files",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "author": "Jörg Drees",
+  "homepage": "https://github.com/jrgdrs/LFTS",
+  "repository": { "type": "git", "url": "https://github.com/jrgdrs/LFTS.git" },
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "metadata": "node tools/metadata.mjs",
+    "plan": "node latin-ext/build.mjs --plan",
+    "chapters": "node latin-ext/build.mjs --all",
+    "books": "node latin-ext/build.mjs --books --bw",
+    "front": "node latin-ext/build.mjs --front",
+    "covers": "node latin-ext/build.mjs --covers",
+    "views": "node latin-ext/build.mjs --views",
+    "audit": "node tools/audit/kdp-audit.mjs"
+  },
+  "dependencies": {
+    "harfbuzzjs": "^1.6.4",
+    "pdf-lib": "^1.17.1",
+    "subset-font": "^2.10.0"
+  }
+}

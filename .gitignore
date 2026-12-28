@@ -1,0 +1,15 @@
+node_modules/
+.DS_Store
+
+# the build writes its chapters, books, covers and simulations here
+out/
+latin-ext/out/
+
+# caches: everything is generated, except the two faces a rebuild must not
+# have to fetch again
+build/*
+!build/meta-font/
+!build/google-sans/
+!build/meta-font/**/*.woff2
+!build/meta-font/*.css
+!build/google-sans/*.ttf

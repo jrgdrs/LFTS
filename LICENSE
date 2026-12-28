@@ -1,0 +1,31 @@
+MIT License
+
+Copyright (c) 2026 Jörg Drees
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+The specimen pages embed subsets of the fonts they show. Every font keeps its
+own licence — the SIL Open Font License, the Apache License 2.0, the Ubuntu
+Font Licence or CC0 — as declared in its METADATA.pb and listed per family in
+metadata/families.json. The Google Fonts metadata and the METADATA.pb corpus in
+metadata/metadata-pb/ are published by Google. Inter is under the SIL Open Font
+License; Google Sans, fetched from Google's font service, is used for the title
+pages and the covers.
