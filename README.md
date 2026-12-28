@@ -234,8 +234,9 @@ picture.
 
 `pages/` is a static site with no build step and no JavaScript: one HTML file,
 one stylesheet, two self-hosted Inter subsets, an SVG favicon and the images.
-It is served by GitHub Pages from this folder; the workflow in
-`.github/workflows/pages.yml` publishes it on every push that touches `pages/`.
+It is served by GitHub Pages from this folder — **https://jrgdrs.github.io/LFTS/** —
+by the workflow in `.github/workflows/pages.yml`, which publishes it on every
+push that touches `pages/`.
 
 Its styling follows the print title page: white paper, ink `#202124`, the four
 hues of the year, a rule of four segments, a label in letterspaced capitals
