@@ -612,8 +612,11 @@ const css = (chapterIndex) => {
   .arrow { width: 4pt; height: 4.7pt; flex: none; }
   .cut .text { font-size: ${SAMPLE_PT}pt; line-height: ${SAMPLE_PT}pt; }
   /* Every line is wrapped at the cell width and set unwrapped; the clip is the
-     last guard, so no line can ever reach into the neighbouring column. */
-  .cut .text div { white-space: nowrap; overflow: hidden; }
+     last guard, so no line can ever reach into the neighbouring column — and it
+     is horizontal only. The line is set solid, so its ascenders and descenders
+     stand above and below the 1 em line box; a clip on both axes would cut them
+     off at the box edge, which is exactly where the line above ends. */
+  .cut .text div { white-space: nowrap; overflow-x: clip; overflow-y: visible; }
   /* The register sits on the trimmed edge; .indexbleed carries the same black
      on to the untrimmed edge, so a trim that runs a little off still leaves the
      bar at its full depth. */
