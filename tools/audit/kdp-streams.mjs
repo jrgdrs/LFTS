@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { createRequire } from 'node:module';
 
-const require = createRequire('/Users/jdrees/orca/projects/Google Font Specimen/package.json');
+const require = createRequire(new URL('../../package.json', import.meta.url));
 const { PDFDocument, PDFName, PDFDict } = require('pdf-lib');
 
 const file = process.argv[2];
