@@ -394,6 +394,21 @@ function overhangBelow({ font, upem, text, sizePt, leadingPt }) {
   return (leadingPt - ascent - descent) / 2 + ascent + inkDown - leadingPt;
 }
 
+/**
+ * The same measurement mirrored: how far the ink of the first line of a block
+ * reaches above the block's box. The sheet sets the text and lets that ink stand
+ * over the box; a picture of the block is drawn in a window the size of the box,
+ * so without the room the window would cut the top of a tall ascender off.
+ */
+function overhangAbove({ font, upem, text, sizePt, leadingPt }) {
+  const extents = hExtents(font);
+  const ink = inkOf(font, text);
+  const ascent = ((extents?.ascender ?? ink.top) / upem) * sizePt;
+  const descent = (-(extents?.descender ?? ink.bottom) / upem) * sizePt;
+  const inkUp = (ink.top / upem) * sizePt;
+  return inkUp - (leadingPt - ascent - descent) / 2 - ascent;
+}
+
 /** Coverage, metrics, features and licence of one cut, one line each. */
 function infoLines({ font, upem, face, subsets, license }) {
   const extents = hExtents(font);
@@ -447,6 +462,9 @@ export function unitOf(family, cuts, opened, subsets, meta, { largeCharset = fal
       textOverhang: sampleLines.length
         ? overhangBelow({ font, upem, text: sampleLines[sampleLines.length - 1], sizePt: SAMPLE_PT, leadingPt: SAMPLE_PT })
         : 0,
+      textOverhangTop: sampleLines.length
+        ? overhangAbove({ font, upem, text: sampleLines[0], sizePt: SAMPLE_PT, leadingPt: SAMPLE_PT })
+        : 0,
     };
   });
   // The master is the upright cut nearest 400 — Molle has no upright cut at all,
@@ -481,6 +499,16 @@ export function unitOf(family, cuts, opened, subsets, meta, { largeCharset = fal
     if (line.length >= SCRIPT_MIN_LETTERS) scriptLines.push(line);
   }
   const charsetLines = [...scriptLines, ...CHARSET_LINES];
+  // The character set opens the entry, so its first line is the one whose
+  // ascenders can reach above the block — and the sheet's character set is set
+  // without a top reserve. A picture of it is drawn in a window the size of the
+  // block, so that room has to be carried by the picture itself.
+  const ascenderRoom = {
+    charset: +Math.max(0, overhangAbove({
+      font: masterCut.font, upem: masterCut.upem, text: charsetLines[0],
+      sizePt: masterCut.size, leadingPt: masterCut.leading,
+    })).toFixed(2),
+  };
   const rowPt = noSample ? LEGEND_ONLY_PT : ROW_PT;
   // What every sheet of this entry carries: strip, band and character set, down
   // to where the first grid row begins.
@@ -508,6 +536,7 @@ export function unitOf(family, cuts, opened, subsets, meta, { largeCharset = fal
     contHead,
     footHeight,
     descenderRoom,
+    ascenderRoom,
     cuts: measured,
     widestPt: Math.max(...measured.map((c) => c.widestPt)),
     shrunk: measured.filter((c) => c.shrunk),
@@ -646,10 +675,15 @@ const cutLabel = (cut, filled) =>
   `<div class="cutlabel">${arrow(filled)}${escapeHtml(cut.weightName)}</div>`;
 
 /** A block of a heavy family's own glyphs as a picture: it stands in the page at
- *  exactly the size the text took, so the sheet's layout does not move. */
+ *  exactly the size the text took, so the sheet's layout does not move. The room
+ *  the text's ink stands over and under its box is part of the picture and is
+ *  taken back out of the flow with a negative margin, exactly where the ink of
+ *  the text would have stood. */
 const rasterMarkup = (image, cls) =>
   `<img class="raster${cls ? ` ${cls}` : ''}" src="${pathToFileURL(image.file).href}"` +
-  ` style="width:${image.wPt}pt;height:${image.hPt}pt" alt="">`;
+  ` style="width:${image.wPt}pt;height:${image.hPt}pt` +
+  `${image.topPt ? `;margin-top:-${image.topPt}pt` : ''}` +
+  `${image.botPt ? `;margin-bottom:-${image.botPt}pt` : ''}" alt="">`;
 
 /** The character set of a cut: the scripts it carries, then the alphabet. */
 const charsetBlock = (cut, descenderRoom, lines) =>
@@ -971,7 +1005,7 @@ async function printPart(htmlFile, pdfFile, index) {
  * The page one block is drawn on: the chapter's own CSS and faces, the block at
  * the top left, on white — a picture of the text, not of a sheet.
  */
-function rasterPage(block, cssText, faces, widthPt) {
+function rasterPage(block, cssText, faces, widthPt, topPt = 0) {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -988,7 +1022,10 @@ ${cssText}${faces}
      10pt leading of the running text and its nowrap) never apply. */
   html, body { margin: 0; padding: 0; background: #fff; }
   body { font-optical-sizing: none; }
-  .block { width: ${widthPt.toFixed(3)}pt; }
+  /* The room the first line's ink stands over the block is given to the page as
+     padding, so the block sits that much lower in the window and the ink that
+     reaches over it is inside the picture instead of on its top edge. */
+  .block { width: ${widthPt.toFixed(3)}pt; padding-top: ${topPt.toFixed(3)}pt; }
 </style>
 </head>
 <body><div class="block"><div class="cut">${block}</div></div></body>
@@ -1005,9 +1042,16 @@ ${cssText}${faces}
  */
 async function rasteriseUnit(unit, { name, cssText, faces }) {
   const jobs = [];
-  const render = async (id, block, widthPt, heightPt) => {
+  // `topPt` and `botPt` are the room the block's first and last line stand over
+  // and under its box: the window is that much taller, and the picture is set
+  // back into the flow by the same amount, so the block keeps the height the
+  // text had while its ink is no longer cut off at the box edge.
+  const render = async (id, block, widthPt, heightPt, topPt = 0, botPt = 0) => {
+    // The chapter's CSS is part of the key: the page the block is drawn on is
+    // the sheet's CSS plus the little the picture needs, so a change to either
+    // makes every picture drawn under it stale.
     const key = crypto.createHash('sha1')
-      .update(`${block}\u0000${faces}\u0000${widthPt.toFixed(3)}\u0000${heightPt.toFixed(3)}\u0000${RASTER_DPI}`)
+      .update(`${block}\u0000${faces}\u0000${cssText}\u0000${widthPt.toFixed(3)}\u0000${heightPt.toFixed(3)}\u0000${topPt.toFixed(3)}\u0000${botPt.toFixed(3)}\u0000${RASTER_DPI}`)
       .digest('hex').slice(0, 16);
     const png = path.join(RASTER_DIR, `${name}-${id}-${key}.png`);
     const wPx = Math.ceil(widthPt * (96 / 72));
@@ -1015,7 +1059,7 @@ async function rasteriseUnit(unit, { name, cssText, faces }) {
     if (!fs.existsSync(png)) {
       fs.mkdirSync(RASTER_DIR, { recursive: true });
       const htmlFile = `${png}.html`;
-      fs.writeFileSync(htmlFile, rasterPage(block, cssText, faces, widthPt));
+      fs.writeFileSync(htmlFile, rasterPage(block, cssText, faces, widthPt, topPt));
       try {
         // The faces are data URIs and the page has no work to wait for, so the
         // virtual clock is only there to let the font be parsed: a long budget
@@ -1051,18 +1095,31 @@ async function rasteriseUnit(unit, { name, cssText, faces }) {
       // the foot of the sheet.
       wPt: +widthPt.toFixed(3),
       hPt: +heightPt.toFixed(3),
+      topPt: +topPt.toFixed(3),
+      botPt: +botPt.toFixed(3),
       px: [wPx * RASTER_SCALE, hPx * RASTER_SCALE],
     };
     return image;
   };
   jobs.push(async () => {
+    // The block the picture stands in for carries the descender room as its own
+    // padding, so that room is part of the height; the ascender room of its
+    // first line the text block does not carry, so the picture holds it and
+    // gives it back to the flow with a negative margin.
+    const top = unit.ascenderRoom.charset;
     unit.master.charsetImage = await render('charset', charsetBlock(unit.master, unit.descenderRoom.charset, unit.charsetLines),
-      COLUMN_PT, unit.charsetLines.length * unit.master.leading + unit.descenderRoom.charset);
+      COLUMN_PT, top + unit.charsetLines.length * unit.master.leading + unit.descenderRoom.charset, top);
   });
   for (const [index, cut] of unit.cuts.entries()) {
     if (!cut.sampleLines.length) continue;
     jobs.push(async () => {
-      cut.image = await render(`cut${index}`, sampleBlock(cut), CELL_PT, cut.sampleLines.length * SAMPLE_PT);
+      // The sheet's running text is set solid and carries no room of its own:
+      // its first line stands over the block and its last under it, into the
+      // descender room the grid reserves. The picture holds both.
+      const top = Math.max(0, cut.textOverhangTop);
+      const bottom = Math.max(0, cut.textOverhang);
+      cut.image = await render(`cut${index}`, sampleBlock(cut), CELL_PT,
+        top + cut.sampleLines.length * SAMPLE_PT + bottom, top, bottom);
     });
   }
   // Eight at a time, the same number of Chrome processes the PDF helper allows:
