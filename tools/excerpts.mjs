@@ -43,12 +43,15 @@ const EXCERPTS = [
   },
 ];
 
-/** The trimmed sheet of a book page: odd numbers are recto, even are verso. */
-const cropBox = (pageNumber) => {
-  const left = pageNumber % 2 === 1 ? 0 : BLEED_PT; // recto: no bleed at the spine
-  const bottom = BLEED_PT;
-  return [left, bottom, left + TRIM_IN.w * 72, bottom + TRIM_IN.h * 72];
-};
+/** The trimmed sheet of a book page, as `x, y, width, height`: odd numbers are
+ *  recto (no bleed at the spine, so the trim starts at the left edge), even are
+ *  verso (the trim starts one bleed in). */
+const cropBox = (pageNumber) => [
+  pageNumber % 2 === 1 ? 0 : BLEED_PT,
+  BLEED_PT,
+  TRIM_IN.w * 72,
+  TRIM_IN.h * 72,
+];
 
 fs.mkdirSync(OUT, { recursive: true });
 for (const excerpt of EXCERPTS) {
